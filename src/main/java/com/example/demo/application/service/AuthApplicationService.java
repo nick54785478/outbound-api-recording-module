@@ -1,5 +1,6 @@
 package com.example.demo.application.service;
 
+import jakarta.xml.bind.ValidationException;
 import org.springframework.stereotype.Service;
 
 import com.example.demo.application.port.in.GetJwTokenUseCase;
@@ -37,6 +38,7 @@ public class AuthApplicationService implements GetJwTokenUseCase, GetPermissionL
 				command.username(),
 				command.password()
 		);
+
 		return authServiceClient.getJwToken(outboundCommand);
 	}
 

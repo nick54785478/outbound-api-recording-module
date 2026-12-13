@@ -67,7 +67,7 @@ public class OutboundApiResponseHandlerFactory {
 	public OutboundApiResponseHandlerPort getHandler(String system) {
 		OutboundApiResponseHandlerPort handler = handlerMap.get(system);
 		if (handler == null) {
-			throw new IllegalStateException("No ExternalApiResponseHandler for system: " + system);
+			throw new IllegalStateException("No OutboundApiResponseHandler for system: " + system);
 		}
 		return handler;
 	}

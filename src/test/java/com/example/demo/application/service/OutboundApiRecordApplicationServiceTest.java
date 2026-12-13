@@ -18,13 +18,17 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.example.demo.application.factory.OutboundApiRequestHandlerFactory;
+import com.example.demo.application.factory.OutboundApiResponseHandlerFactory;
 import com.example.demo.application.factory.OutboundApiResponseValidatorFactory;
 import com.example.demo.application.port.out.EventPublisherPort;
 import com.example.demo.application.port.out.JsonSerializerPort;
 import com.example.demo.application.port.out.OutboundApiRecordLoggerPort;
 import com.example.demo.application.port.out.OutboundApiRequestHandlerPort;
+import com.example.demo.application.port.out.OutboundApiResponseHandlerPort;
 import com.example.demo.application.port.out.OutboundApiResponseValidatorPort;
+import com.example.demo.application.shared.command.RecordFailedOutboundApiCommand;
 import com.example.demo.application.shared.command.RecordOutboundApiRequestCommand;
+import com.example.demo.application.shared.command.RecordSuccessOutboundApiCommand;
 import com.example.demo.application.shared.event.OutboundApiFailedEvent;
 import com.example.demo.application.shared.event.OutboundApiSucceededEvent;
 import com.example.demo.application.shared.outbound.context.ContextHolder;
@@ -36,6 +40,9 @@ class OutboundApiRecordApplicationServiceTest {
 
 	@Mock
 	private OutboundApiRequestHandlerFactory requestHandlerFactory;
+
+	@Mock
+	private OutboundApiResponseHandlerFactory responseHandlerFactory;
 
 	@Mock
 	private OutboundApiRecordLoggerPort recordLogger;
@@ -51,6 +58,9 @@ class OutboundApiRecordApplicationServiceTest {
 
 	@Mock
 	private OutboundApiRequestHandlerPort requestHandler;
+
+	@Mock
+	private OutboundApiResponseHandlerPort responseHandler;
 
 	@Mock
 	private OutboundApiResponseValidatorPort responseValidator;
@@ -121,7 +131,7 @@ class OutboundApiRecordApplicationServiceTest {
 		Long recordId = 1001L;
 		Long durationMs = 120L;
 
-		when(validatorFactory.get(system)).thenReturn(responseValidator);
+		when(validatorFactory.getValidator(system)).thenReturn(responseValidator);
 		when(jsonSerializer.serialize(proceed)).thenReturn("{\"result\":\"ok\"}");
 
 		// When
@@ -166,5 +176,53 @@ class OutboundApiRecordApplicationServiceTest {
 		assertThat(published.data().savedId()).isEqualTo(1002L);
 		assertThat(published.data().errorMessage()).isEqualTo("Connection timed out");
 		assertThat(published.data().durationMs()).isEqualTo(3000L);
+	}
+
+	/**
+	 * Feature: Outbound API 成功事件結案處理
+	 * Scenario: 接收到成功事件轉換後的 Command，委派對應系統的 ResponseHandler 執行成功結案
+	 * Given: 外部系統代碼與 RecordSuccessOutboundApiCommand
+	 * When: 執行 handleOutboundApiSucceeded
+	 * Then: 透過 ResponseHandlerFactory 取得對應系統 Handler 並呼叫 handleSuccess
+	 */
+	@Test
+	@DisplayName("成功事件結案：委派對應系統 ResponseHandler 處理成功結果")
+	void handleOutboundApiSucceeded_success() {
+		// Given
+		String system = "AuthService";
+		RecordSuccessOutboundApiCommand command = new RecordSuccessOutboundApiCommand(
+				1001L, "https://api.example.com/test", "POST", "{\"result\":\"ok\"}", 120L
+		);
+		when(responseHandlerFactory.getHandler(system)).thenReturn(responseHandler);
+
+		// When
+		applicationService.handleOutboundApiSucceeded(system, command);
+
+		// Then
+		verify(responseHandler).handleSuccess(command);
+	}
+
+	/**
+	 * Feature: Outbound API 失敗事件結案處理
+	 * Scenario: 接收到失敗事件轉換後的 Command，委派對應系統的 ResponseHandler 執行失敗結案
+	 * Given: 外部系統代碼與 RecordFailedOutboundApiCommand
+	 * When: 執行 handleOutboundApiFailed
+	 * Then: 透過 ResponseHandlerFactory 取得對應系統 Handler 並呼叫 handleFailure
+	 */
+	@Test
+	@DisplayName("失敗事件結案：委派對應系統 ResponseHandler 處理失敗結果")
+	void handleOutboundApiFailed_success() {
+		// Given
+		String system = "AuthService";
+		RecordFailedOutboundApiCommand command = new RecordFailedOutboundApiCommand(
+				1002L, "https://api.example.com/test", "Connection timed out", null, "POST", 3000L
+		);
+		when(responseHandlerFactory.getHandler(system)).thenReturn(responseHandler);
+
+		// When
+		applicationService.handleOutboundApiFailed(system, command);
+
+		// Then
+		verify(responseHandler).handleFailure(command);
 	}
 }

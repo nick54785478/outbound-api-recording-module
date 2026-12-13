@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 
 import java.util.List;
 
+import jakarta.xml.bind.ValidationException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -40,7 +41,7 @@ class AuthApplicationServiceTest {
 	 */
 	@Test
 	@DisplayName("成功將 Inbound Command 轉換為 Outbound Command 並取得 JWT Token")
-	void getJwToken_success() {
+	void getJwToken_success() throws ValidationException {
 		// Given
 		GetJwTokenCommand inboundCommand = new GetJwTokenCommand("default", "admin", "pwd123");
 		GetJwTokenFromAuthCommand expectedOutboundCommand = new GetJwTokenFromAuthCommand("default", "admin", "pwd123");

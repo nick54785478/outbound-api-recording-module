@@ -4,8 +4,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 
-import com.example.demo.application.factory.OutboundApiResponseHandlerFactory;
-import com.example.demo.application.port.out.OutboundApiResponseHandlerPort;
+import com.example.demo.application.service.OutboundApiRecordApplicationService;
 import com.example.demo.application.shared.command.RecordFailedOutboundApiCommand;
 import com.example.demo.application.shared.command.RecordSuccessOutboundApiCommand;
 import com.example.demo.application.shared.event.OutboundApiFailedEvent;
@@ -16,20 +15,22 @@ import com.example.demo.application.shared.event.OutboundApiSucceededEvent.Outbo
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Outbound API Domain Event Handler
+ * Outbound API Domain Event Handler（Inbound Adapter）
  *
  * <p>
- * 此類別為 Event Driven Architecture（EDA）中的事件監聽器， 專責處理「外部 API 呼叫結果」相關的 Domain Event。
+ * 此類別為 Event Driven Architecture（EDA）中的事件監聽器，專責監聽「外部 API 呼叫結果」相關的 Domain Event，
+ * 並將事件轉換為 Command 交由 {@link OutboundApiRecordApplicationService} 統一調度對應的回應處理策略，
+ * 避免表現/事件層直接依賴應用層內部的策略路由工廠。
  * </p>
  */
 @Slf4j
 @Component
 public class OutboundApiEventHandler {
 
-	private final OutboundApiResponseHandlerFactory responseHandlerFactory;
+	private final OutboundApiRecordApplicationService applicationService;
 
-	public OutboundApiEventHandler(OutboundApiResponseHandlerFactory responseHandlerFactory) {
-		this.responseHandlerFactory = responseHandlerFactory;
+	public OutboundApiEventHandler(OutboundApiRecordApplicationService applicationService) {
+		this.applicationService = applicationService;
 	}
 
 	/**
@@ -51,8 +52,7 @@ public class OutboundApiEventHandler {
 				data.durationMs()
 		);
 
-		OutboundApiResponseHandlerPort handler = responseHandlerFactory.getHandler(system);
-		handler.handleSuccess(command);
+		applicationService.handleOutboundApiSucceeded(system, command);
 	}
 
 	/**
@@ -75,7 +75,6 @@ public class OutboundApiEventHandler {
 				data.durationMs()
 		);
 
-		OutboundApiResponseHandlerPort responseHandler = responseHandlerFactory.getHandler(system);
-		responseHandler.handleFailure(command);
+		applicationService.handleOutboundApiFailed(system, command);
 	}
 }

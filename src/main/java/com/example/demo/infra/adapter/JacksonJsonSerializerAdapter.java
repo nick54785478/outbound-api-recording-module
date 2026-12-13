@@ -14,7 +14,7 @@ import com.example.demo.infra.util.JsonParseUtil;
  * </p>
  */
 @Component
-public class JacksonJsonSerializerAdapter implements JsonSerializerPort {
+class JacksonJsonSerializerAdapter implements JsonSerializerPort {
 
 	@Override
 	public String serialize(Object target) {

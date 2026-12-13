@@ -14,7 +14,7 @@ import lombok.AllArgsConstructor;
  */
 @Component
 @AllArgsConstructor
-public class OutboundApiRecordLoggerAdapter implements OutboundApiRecordLoggerPort {
+class OutboundApiRecordLoggerAdapter implements OutboundApiRecordLoggerPort {
 
 	private final OutboundApiRecordRepository repository;
 

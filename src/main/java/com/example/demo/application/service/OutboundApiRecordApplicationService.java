@@ -6,13 +6,17 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 import com.example.demo.application.factory.OutboundApiRequestHandlerFactory;
+import com.example.demo.application.factory.OutboundApiResponseHandlerFactory;
 import com.example.demo.application.factory.OutboundApiResponseValidatorFactory;
 import com.example.demo.application.port.out.EventPublisherPort;
 import com.example.demo.application.port.out.JsonSerializerPort;
 import com.example.demo.application.port.out.OutboundApiRecordLoggerPort;
 import com.example.demo.application.port.out.OutboundApiRequestHandlerPort;
+import com.example.demo.application.port.out.OutboundApiResponseHandlerPort;
 import com.example.demo.application.port.out.OutboundApiResponseValidatorPort;
+import com.example.demo.application.shared.command.RecordFailedOutboundApiCommand;
 import com.example.demo.application.shared.command.RecordOutboundApiRequestCommand;
+import com.example.demo.application.shared.command.RecordSuccessOutboundApiCommand;
 import com.example.demo.application.shared.event.OutboundApiFailedEvent;
 import com.example.demo.application.shared.event.OutboundApiFailedEvent.OutboundApiFailedEventData;
 import com.example.demo.application.shared.event.OutboundApiSucceededEvent;
@@ -37,6 +41,7 @@ import com.example.demo.application.shared.outbound.context.OutboundApiRequestIn
 public class OutboundApiRecordApplicationService {
 
 	private final OutboundApiRequestHandlerFactory outboundApiRequestHandlerFactory;
+	private final OutboundApiResponseHandlerFactory outboundApiResponseHandlerFactory;
 	private final OutboundApiRecordLoggerPort outboundApiRecordLogger;
 	private final OutboundApiResponseValidatorFactory validatorFactory;
 	private final EventPublisherPort eventPublisher;
@@ -44,11 +49,13 @@ public class OutboundApiRecordApplicationService {
 
 	public OutboundApiRecordApplicationService(
 			OutboundApiRequestHandlerFactory outboundApiRequestHandlerFactory,
+			OutboundApiResponseHandlerFactory outboundApiResponseHandlerFactory,
 			OutboundApiRecordLoggerPort outboundApiRecordLogger,
 			OutboundApiResponseValidatorFactory validatorFactory,
 			EventPublisherPort eventPublisher,
 			JsonSerializerPort jsonSerializer) {
 		this.outboundApiRequestHandlerFactory = outboundApiRequestHandlerFactory;
+		this.outboundApiResponseHandlerFactory = outboundApiResponseHandlerFactory;
 		this.outboundApiRecordLogger = outboundApiRecordLogger;
 		this.validatorFactory = validatorFactory;
 		this.eventPublisher = eventPublisher;
@@ -92,7 +99,7 @@ public class OutboundApiRecordApplicationService {
 	public void afterExecutingOutboundApi(String system, Object proceed, Long recordId, Long durationMs) {
 		OutboundApiRequestInfo feignContext = ContextHolder.getFeignContext();
 
-		OutboundApiResponseValidatorPort validator = validatorFactory.get(system);
+		OutboundApiResponseValidatorPort validator = validatorFactory.getValidator(system);
 		validator.validate(proceed, feignContext);
 
 		OutboundApiSucceededEvent event = new OutboundApiSucceededEvent(
@@ -148,5 +155,27 @@ public class OutboundApiRecordApplicationService {
 		);
 
 		eventPublisher.publish(event);
+	}
+
+	/**
+	 * 處理外部 API 呼叫成功結案（由事件監聽器觸發）
+	 *
+	 * @param system  外部系統代碼
+	 * @param command 成功回應結果的封裝 Command
+	 */
+	public void handleOutboundApiSucceeded(String system, RecordSuccessOutboundApiCommand command) {
+		OutboundApiResponseHandlerPort handler = outboundApiResponseHandlerFactory.getHandler(system);
+		handler.handleSuccess(command);
+	}
+
+	/**
+	 * 處理外部 API 呼叫失敗結案（由事件監聽器觸發）
+	 *
+	 * @param system  外部系統代碼
+	 * @param command 失敗結果的封裝 Command
+	 */
+	public void handleOutboundApiFailed(String system, RecordFailedOutboundApiCommand command) {
+		OutboundApiResponseHandlerPort handler = outboundApiResponseHandlerFactory.getHandler(system);
+		handler.handleFailure(command);
 	}
 }
