@@ -1,7 +1,10 @@
 package com.example.demo.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -224,5 +227,30 @@ class OutboundApiRecordApplicationServiceTest {
 
 		// Then
 		verify(responseHandler).handleFailure(command);
+	}
+
+	/**
+	 * Feature: Outbound API 呼叫後置業務檢核失敗
+	 * Scenario: API 回傳 HTTP 200 但業務檢核不通過，應拋出例外且不得發佈成功事件
+	 * Given: 對應系統的 ResponseValidator 於 validate 時拋出 RuntimeException
+	 * When: 執行 afterExecutingOutboundApi
+	 * Then: 拋出該業務例外，且 EventPublisherPort 不會發佈任何事件
+	 */
+	@Test
+	@DisplayName("後置處理：業務檢核失敗時拋出例外且不發佈成功事件")
+	void afterExecutingOutboundApi_whenValidationFails_doesNotPublishSuccessEvent() {
+		// Given
+		String system = "AuthService";
+		Object proceed = "invalidResponse";
+		when(validatorFactory.getValidator(system)).thenReturn(responseValidator);
+		doThrow(new RuntimeException("業務檢核失敗"))
+				.when(responseValidator).validate(any(), any());
+
+		// When & Then
+		assertThatThrownBy(() -> applicationService.afterExecutingOutboundApi(system, proceed, 1003L, 80L))
+				.isInstanceOf(RuntimeException.class)
+				.hasMessage("業務檢核失敗");
+
+		verify(eventPublisher, never()).publish(any());
 	}
 }

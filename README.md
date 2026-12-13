@@ -91,5 +91,6 @@ flowchart LR
 ### 架構設計（`doc/design/`）
 | 文件 | 適合對象 | 內容摘要 |
 | :--- | :--- | :--- |
+| **[專案設計模式應用總覽](doc/design/design-patterns-overview.md)** | 架構 / 開發 | 盤點策略工廠、模板方法、空物件單例、適配器、AOP 代理、EDA 觀察者等 9 大模式與協同設計。 |
 | **[Outbound Port / Factory / Adapter 架構設計分析](doc/design/outbound-port-factory-adapter-design.md)** | 架構 / 開發 | 解析依外部微服務獨立客製的 Port、Pure Java Factory、雙層路由與 Template Method Adapter。 |
 | **[OutboundApiRecord 實體設計與架構規範](doc/design/outbound-api-record-entity-design.md)** | 架構 / 開發 / DBA | 稽核表 Schema、狀態機（`PENDING` → `SUCCESS` / `FAILED`）、樂觀鎖與複合索引設計。 |
